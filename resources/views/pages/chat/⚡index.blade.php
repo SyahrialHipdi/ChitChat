@@ -153,7 +153,13 @@ new class extends Component {
 
             </div>
 
-            <div class="flex-1 space-y-4 overflow-y-auto bg-neutral-50 p-4 dark:bg-neutral-900">
+            <div x-data x-init="
+                const observer = new MutationObserver(() => {
+                    $nextTick(() => { $el.scrollTop = $el.scrollHeight });
+                });
+                observer.observe($el, { childList: true });
+                $el.scrollTop = $el.scrollHeight;
+            " class="flex-1 space-y-4 overflow-y-auto bg-neutral-50 p-4 dark:bg-neutral-900">
                 @foreach ($messages as $message)
                     <div class="flex {{ $message->sender_id === Auth::id() ? 'justify-end' : 'justify-start' }} ">
                         <div
