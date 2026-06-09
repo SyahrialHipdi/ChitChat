@@ -4,6 +4,8 @@ use Livewire\Component;
 use App\Models\User;
 use App\Models\Message;
 use Illuminate\Support\Facades\Auth;
+use App\Events\MessageNotif;
+use Livewire\Attributes\On;
 
 new class extends Component {
     //
@@ -75,6 +77,21 @@ new class extends Component {
         $this->messages->push($message);
 
         $this->newMessage = '';
+
+        broadcast(new MessageNotif($message));
+    }
+
+    public function getListeners()
+    {
+        return [
+            "echo-private:chat.{$this->loginId},.MessageNotif" => 'onMessageNotif',
+        ];
+    }
+
+    // #[On('echo-private:chat.{loginId},MessageNotif')]
+    public function onMessageNotif()
+    {
+        $this->loadMessage();
     }
 };
 ?>
@@ -127,11 +144,11 @@ new class extends Component {
             <div class="border-b border-neutral-200 bg-neutral-50 p-4 dark:border-neutral-700 dark:bg-neutral-800">
 
                 <div class="font-semibold text-neutral-800 dark:text-white">
-                    {{ $selectedUser->name }}
+                    {{ $selectedUser?->name }}
                 </div>
 
                 <div class="text-xs text-neutral-500">
-                    {{ $selectedUser->email }}
+                    {{ $selectedUser?->email }}
                 </div>
 
             </div>
