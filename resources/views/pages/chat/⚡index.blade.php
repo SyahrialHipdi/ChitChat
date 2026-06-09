@@ -153,22 +153,67 @@ new class extends Component {
 
             </div>
 
-            <div x-data x-init="
+            <div wire:key="chat-wrapper-{{ $selectedUser?->id }}" x-data="{
+                isAtBottom: true,
+                showScrollButton: false,
+                checkScroll() {
+                    const el = this.$refs.chatContainer;
+                    if (!el) return;
+                    const threshold = 150;
+                    const distanceToBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
+                    this.isAtBottom = distanceToBottom < threshold;
+                    this.showScrollButton = !this.isAtBottom;
+                },
+                scrollToBottom() {
+                    const el = this.$refs.chatContainer;
+                    if (!el) return;
+                    el.scrollTop = el.scrollHeight;
+                    this.isAtBottom = true;
+                    this.showScrollButton = false;
+                }
+            }"
+            x-init="
                 const observer = new MutationObserver(() => {
-                    $nextTick(() => { $el.scrollTop = $el.scrollHeight });
+                    $nextTick(() => {
+                        if (isAtBottom) {
+                            scrollToBottom();
+                        }
+                    });
                 });
-                observer.observe($el, { childList: true });
-                $el.scrollTop = $el.scrollHeight;
-            " class="flex-1 space-y-4 overflow-y-auto bg-neutral-50 p-4 dark:bg-neutral-900">
-                @foreach ($messages as $message)
-                    <div class="flex {{ $message->sender_id === Auth::id() ? 'justify-end' : 'justify-start' }} ">
-                        <div
-                            class="max-w-xs rounded-2xl px-4 py-2 text-sm shadow
-                            {{ $message->sender_id === Auth::id() ? 'bg-blue-600 text-white' : 'bg-gray-200 text-gray-800' }}">
-                            {{ $message->message }}
+                observer.observe($refs.chatContainer, { childList: true });
+                scrollToBottom();
+            "
+            class="relative flex-1 flex flex-col overflow-hidden"
+            >
+                <div x-ref="chatContainer" @scroll="checkScroll" class="flex-1 space-y-4 overflow-y-auto bg-neutral-50 p-4 dark:bg-neutral-900">
+                    @foreach ($messages as $message)
+                        <div class="flex {{ $message->sender_id === Auth::id() ? 'justify-end' : 'justify-start' }} ">
+                            <div
+                                class="max-w-xs rounded-2xl px-4 py-2 text-sm shadow
+                                {{ $message->sender_id === Auth::id() ? 'bg-blue-600 text-white' : 'bg-gray-200 text-gray-800' }}">
+                                {{ $message->message }}
+                            </div>
                         </div>
-                    </div>
-                @endforeach
+                    @endforeach
+                </div>
+
+                <!-- Floating Scroll to Bottom Button -->
+                <button
+                    x-show="showScrollButton"
+                    x-transition:enter="transition ease-out duration-200"
+                    x-transition:enter-start="opacity-0 translate-y-2"
+                    x-transition:enter-end="opacity-100 translate-y-0"
+                    x-transition:leave="transition ease-in duration-150"
+                    x-transition:leave-start="opacity-100 translate-y-0"
+                    x-transition:leave-end="opacity-0 translate-y-2"
+                    @click="scrollToBottom"
+                    type="button"
+                    class="absolute bottom-4 right-4 flex h-10 w-10 items-center justify-center rounded-full bg-blue-600 text-white shadow-lg transition hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 dark:bg-blue-500 dark:hover:bg-blue-600"
+                >
+                    <svg class="h-5 w-5 animate-bounce" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 13l-7 7-7-7m14-6l-7 7-7-7" />
+                    </svg>
+                </button>
             </div>
 
             <form wire:submit="submit"
